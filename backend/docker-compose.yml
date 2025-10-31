@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: postgres_comments_db
+    restart: always
+    environment:
+      POSTGRES_USER: sysadmin
+      POSTGRES_PASSWORD: supersecretpassword
+      POSTGRES_DB: comments_db
+    ports:
+    - "5432:5432"
+    volumes:
+    - postgres_data:/var/lib/postgresql/data/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sysadmin -d comments_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  django-web:
+    build: .
+    container_name: django-docker
+    ports:
+    - "8000:8000"
+    entrypoint: /app/entrypoint.sh
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
